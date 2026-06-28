@@ -1,7 +1,9 @@
 // app/blog/[slug]/page.tsx
 import { notFound } from 'next/navigation';
-import { db } from '@/lib/db';
+import { PrismaClient } from '@prisma/client';
 import type { Metadata } from 'next';
+
+const db = new PrismaClient();
 
 interface ArticlePageProps {
   params: Promise<{ slug: string }>;

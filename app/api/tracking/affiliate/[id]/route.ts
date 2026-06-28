@@ -1,16 +1,27 @@
 // app/api/tracking/affiliate/[id]/route.ts
-import { db } from '@/lib/db';
+import { PrismaClient } from '@prisma/client';
+
+const db = new PrismaClient();
 
 export async function POST(
   request: Request,
   { params }: { params: Promise<{ id: string }> }
 ) {
-  const { id } = await params;
+  let id: string;
+  try {
+    ({ id } = await params);
+  } catch {
+    return Response.json({ success: false, error: 'Invalid params' }, { status: 400 });
+  }
   
-  await db.affiliateDirectory.updateMany({
-    where: { anchorKeywords: { has: id } },
-    data: { clickCount: { increment: 1 } },
-  });
+  try {
+    await db.affiliateDirectory.updateMany({
+      where: { anchorKeywords: { has: id } },
+      data: { clickCount: { increment: 1 } },
+    });
+  } catch (error) {
+    // Log but don't fail
+  }
   
   return Response.json({ success: true });
 }

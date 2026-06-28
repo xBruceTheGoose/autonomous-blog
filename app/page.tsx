@@ -1,6 +1,5 @@
 // app/page.tsx
 import { db } from '@/lib/db';
-import type { Article } from '@prisma/client';
 
 export default async function Home() {
   const featuredArticles = await db.article.findMany({
@@ -21,7 +20,7 @@ export default async function Home() {
       </header>
       
       <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-8">
-        {featuredArticles.map((article: Article) => (
+        {featuredArticles.map((article) => (
           <article key={article.id} className="border rounded-lg p-6">
             <h2 className="text-xl font-bold mb-2">{article.title}</h2>
             <p className="text-gray-600 mb-4 line-clamp-3">

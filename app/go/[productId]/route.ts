@@ -1,6 +1,8 @@
 // app/go/[productId]/route.ts
-import { db } from '@/lib/db';
+import { PrismaClient } from '@prisma/client';
 import { redirect } from 'next/navigation';
+
+const db = new PrismaClient();
 
 export async function GET(
   request: Request,
