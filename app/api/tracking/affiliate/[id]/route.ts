@@ -3,10 +3,12 @@ import { db } from '@/lib/db';
 
 export async function POST(
   request: Request,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
+  const { id } = await params;
+  
   await db.affiliateDirectory.updateMany({
-    where: { anchorKeywords: { has: params.id } },
+    where: { anchorKeywords: { has: id } },
     data: { clickCount: { increment: 1 } },
   });
   

@@ -4,11 +4,14 @@ import { redirect } from 'next/navigation';
 
 export async function GET(
   request: Request,
-  { params }: { params: { productId: string } }
+  { params }: { params: Promise<{ productId: string }> }
 ) {
   // Find affiliate product by slug in anchorKeywords
+  const { productId } = await params;
+  
+  // Find affiliate product by slug in anchorKeywords
   const product = await db.affiliateDirectory.findFirst({
-    where: { anchorKeywords: { has: params.productId } },
+    where: { anchorKeywords: { has: productId } },
   });
   
   if (product && product.affiliateUrl) {

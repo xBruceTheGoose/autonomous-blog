@@ -2,7 +2,7 @@
 const nextConfig = {
   pageExtensions: ['ts', 'tsx'],
   experimental: {
-    serverActions: true,
+    serverActions: 'v2',
   },
   images: {
     remotePatterns: [{ protocol: 'https', hostname: '**' }],
