@@ -3,6 +3,9 @@ import { PrismaClient } from '@prisma/client';
 
 const db = new PrismaClient();
 
+export const dynamic = 'force-dynamic';
+export const runtime = 'nodejs';
+
 export async function POST(
   request: Request,
   { params }: { params: Promise<{ id: string }> }
@@ -11,7 +14,7 @@ export async function POST(
   try {
     ({ id } = await params);
   } catch {
-    return Response.json({ success: false, error: 'Invalid params' }, { status: 400 });
+    return new Response('Bad Request', { status: 400 });
   }
   
   try {
@@ -19,9 +22,7 @@ export async function POST(
       where: { anchorKeywords: { has: id } },
       data: { clickCount: { increment: 1 } },
     });
-  } catch (error) {
-    // Log but don't fail
-  }
+  } catch {}
   
   return Response.json({ success: true });
 }
