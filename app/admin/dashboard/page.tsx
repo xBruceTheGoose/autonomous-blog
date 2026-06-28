@@ -1,5 +1,7 @@
 // app/admin/dashboard/page.tsx
-import { db } from '@/lib/db';
+import { PrismaClient } from '@prisma/client';
+
+const db = new PrismaClient();
 
 interface DashboardStats {
   totalArticles: number;

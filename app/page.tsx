@@ -1,5 +1,7 @@
 // app/page.tsx
-import { db } from '@/lib/db';
+import { PrismaClient } from '@prisma/client';
+
+const db = new PrismaClient();
 
 export default async function Home() {
   const featuredArticles = await db.article.findMany({
@@ -24,7 +26,9 @@ export default async function Home() {
           <article key={article.id} className="border rounded-lg p-6">
             <h2 className="text-xl font-bold mb-2">{article.title}</h2>
             <p className="text-gray-600 mb-4 line-clamp-3">
-              {(article.seoMetadata as any)?.metaDescription || 'Read more...'}
+              {typeof article.seoMetadata === 'object' && article.seoMetadata 
+                ? (article.seoMetadata as any).metaDescription 
+                : 'Read more...'}
             </p>
             <a 
               href={`/blog/${article.slug}`}
