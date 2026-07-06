@@ -1,6 +1,8 @@
 // lib/services/content-generator.ts
 import { db } from '../db';
 import { SYSTEM_PROMPT } from '../prompts/system-prompt';
+import { ArticleStatus } from '@prisma/client';
+import { logger } from '../utils/logger';
 
 interface GeneratedArticle {
   markdown: string;
@@ -28,9 +30,6 @@ interface AffiliateProduct {
   minDistance: number;
 }
 
-// Simple enum to match schema
-type ArticleStatus = 'DRAFT' | 'QUEUED' | 'READY_TO_PUBLISH' | 'PUBLISHED' | 'ARCHIVED';
-
 class AffiliateLinkInjector {
   private products: AffiliateProduct[] = [];
 
@@ -55,6 +54,8 @@ class AffiliateLinkInjector {
   inject(markdown: string): string {
     let result = markdown;
     const usedProductIds = new Set<string>();
+    // Track positions of injected links to respect minDistance
+    const injectedPositions: number[] = [];
 
     const sortedProducts = [...this.products].sort((a, b) => 
       (b.anchorKeywords[0]?.length || 0) - (a.anchorKeywords[0]?.length || 0)
@@ -62,21 +63,38 @@ class AffiliateLinkInjector {
 
     for (const product of sortedProducts) {
       const maxMatches = product.maxPerArticle || 3;
+      const minDistance = product.minDistance || 150;
       let matchCount = 0;
 
       for (const keyword of product.anchorKeywords) {
         if (matchCount >= maxMatches) break;
 
         const regex = new RegExp(`\\b(${keyword})\\b`, 'gi');
-        result = result.replace(regex, (match) => {
-          if (usedProductIds.has(product.id)) return match;
-          if (matchCount >= maxMatches) return match;
+        let match;
+
+        // Use a loop to handle matches and check distance
+        while ((match = regex.exec(result)) !== null) {
+          const matchPos = match.index;
           
-          matchCount++;
+          // Check distance from other injected links
+          const tooClose = injectedPositions.some(pos => Math.abs(pos - matchPos) < minDistance);
+
+          if (tooClose || usedProductIds.has(product.id) || matchCount >= maxMatches) {
+            continue;
+          }
+
+          const replacement = `[${match[1]}](affiliate://${product.id})`;
+          const before = result.slice(0, matchPos);
+          const after = result.slice(matchPos + match[1].length);
+
+          result = before + replacement + after;
+          injectedPositions.push(matchPos);
           usedProductIds.add(product.id);
+          matchCount++;
           
-          return `[${match}](affiliate://${product.id})`;
-        });
+          // Adjust regex index for replacement length change
+          regex.lastIndex = matchPos + replacement.length;
+        }
       }
     }
 
@@ -88,10 +106,11 @@ class ContentGenerator {
   private injector = new AffiliateLinkInjector();
 
   async run(topicsLimit = 5): Promise<GenerationResult> {
+    logger.info('Starting content generation run', { topicsLimit });
     await this.injector.loadProducts();
 
     const topics = await db.topic.findMany({
-      where: { publishedAt: null },
+      where: { generatedAt: null },
       orderBy: { trendingScore: 'desc' },
       take: topicsLimit,
     });
@@ -102,33 +121,43 @@ class ContentGenerator {
       result.processed++;
 
       try {
+        logger.info(`Generating content for topic: ${topic.title}`);
         const article = await this.generateWithLLM(topic);
         
-        await db.article.create({
-          data: {
-            title: topic.title,
-            slug: topic.slug,
-            markdownBody: article.markdown,
-            status: 'QUEUED' as ArticleStatus,
-            seoMetadata: {
-              ...article.seoMetadata,
-              metaTitle: article.seoMetadata.metaTitle || topic.title,
-              metaDescription: article.seoMetadata.metaDescription || `Analysis of ${topic.title}`,
+        await db.$transaction(async (tx) => {
+          await tx.article.create({
+            data: {
+              title: topic.title,
+              slug: topic.slug,
+              markdownBody: article.markdown,
+              status: ArticleStatus.QUEUED,
+              seoMetadata: {
+                ...article.seoMetadata,
+                metaTitle: article.seoMetadata.metaTitle || topic.title,
+                metaDescription: article.seoMetadata.metaDescription || `Analysis of ${topic.title}`,
+              },
             },
-          },
-        });
+          });
 
-        await db.topic.update({
-          where: { id: topic.id },
-          data: { generatedAt: new Date() },
+          await tx.topic.update({
+            where: { id: topic.id },
+            data: { generatedAt: new Date() },
+          });
         });
 
         result.generated++;
+        logger.info(`Successfully generated article for topic: ${topic.title}`);
       } catch (error: any) {
+        logger.error(`Error generating article`, { topicTitle: topic.title, error: error.message });
         result.errors.push(`Topic ${topic.title}: ${error.message}`);
       }
     }
 
+    logger.info('Content generation run complete', {
+      processed: result.processed,
+      generated: result.generated,
+      errors: result.errors.length
+    });
     return result;
   }
 
@@ -178,7 +207,8 @@ class ContentGenerator {
         },
         wordCount,
       };
-    } catch (error) {
+    } catch (error: any) {
+      logger.warn(`LLM generation failed, using placeholder`, { topicTitle: topic.title, error: error.message });
       return {
         markdown: `# ${topic.title}\n\nPlaceholder content. LLM generation failed.`,
         seoMetadata: {

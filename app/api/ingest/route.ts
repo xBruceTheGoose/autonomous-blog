@@ -1,5 +1,5 @@
 // app/api/ingest/route.ts
-import { ingestionEngine } from '../lib/services/ingestion-engine';
+import { ingestionEngine } from '@/lib/services/ingestion-engine';
 
 export const maxDuration = 300;
 
