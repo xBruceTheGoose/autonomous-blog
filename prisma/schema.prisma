@@ -28,6 +28,9 @@ model Article {
 
   // Relations
   affiliateLinks AffiliateLink[]
+
+  @@index([status])
+  @@index([publishedAt])
 }
 
 enum ArticleStatus {
@@ -61,6 +64,8 @@ model ContentFeed {
 
   // Relations
   topicSources TopicSource[]
+
+  @@index([status])
 }
 
 enum FeedType {
@@ -146,6 +151,9 @@ model Topic {
 
   topicSources TopicSource[]
   affiliations TopicAffiliate[]
+
+  @@index([generatedAt])
+  @@index([trendingScore])
 }
 
 // AFFILIATE LINKS JUNCTION

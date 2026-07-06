@@ -1,12 +1,5 @@
-/// <reference types="react" />
+/// <reference types="next" />
+/// <reference types="next/image-types/global" />
 
-declare namespace NodeJS {
-  interface ProcessEnv {
-    DATABASE_URL: string;
-    UPSTASH_REDIS_REST_URL: string;
-    UPSTASH_REDIS_REST_TOKEN: string;
-    ORCHESTRATOR_SECRET: string;
-    OPENROUTER_API_KEY: string;
-    NEXT_PUBLIC_SITE_URL?: string;
-  }
-}
+// NOTE: This file should not be edited
+// see https://nextjs.org/docs/app/building-your-application/configuring/typescript for more information.

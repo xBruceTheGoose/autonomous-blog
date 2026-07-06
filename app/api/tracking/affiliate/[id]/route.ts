@@ -1,7 +1,5 @@
 // app/api/tracking/affiliate/[id]/route.ts
-import { PrismaClient } from '@prisma/client';
-
-const db = new PrismaClient();
+import { db } from '@/lib/db';
 
 export const dynamic = 'force-dynamic';
 export const runtime = 'nodejs';
